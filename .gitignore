@@ -5,3 +5,4 @@ data/
 digests/
 resume.md
 .pytest_cache/
+.env

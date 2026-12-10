@@ -81,7 +81,7 @@ scoring:
     model: qwen3:8b
     url: http://localhost:11434
     timeout_seconds: 120
-  cloud_fallback: none
+  cloud_fallback: mistral
   threshold_apply: 70
   max_score_per_run: 40
 schedule:

@@ -4,9 +4,30 @@ import argparse
 import logging
 import sys
 
+from pathlib import Path
+
 from . import sources
 from .config import load_config
 from .run import run
+
+
+def load_env_file(path: Path) -> int:
+    if not path.exists():
+        return 0
+    loaded = 0
+    import os
+
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+            loaded += 1
+    return loaded
 
 
 def main(argv=None):
@@ -20,6 +41,11 @@ def main(argv=None):
 
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+    config_path = Path(args.config).resolve()
+    load_env_file(config_path.parent / ".env")
+    load_env_file(Path.home() / ".jobhunter.env")
+
     config = load_config(args.config)
 
     if args.command in ("run", "run-dry"):

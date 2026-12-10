@@ -73,11 +73,21 @@ Scoring is local-first. For every job that passes the prescreen, the agent:
 5. `scoring.max_score_per_run` caps how many jobs are scored per run, so a
    large backlog drains gradually across runs instead of hammering the model.
 
-To enable the cloud fallback, set `cloud_fallback: mistral` (or `groq`) under
-`scoring` in `config.yaml` and export the API key before runs (including in
-the launchd environment, e.g. via `launchctl setenv MISTRAL_API_KEY ...`).
-The fallback only triggers on failure, never routinely — with Ollama running
-normally, no job data leaves your machine.
+`cloud_fallback` is set to `mistral` by default. The agent loads the API key
+at startup from either `.env` in the install directory or `~/.jobhunter.env`
+(first source wins; existing environment variables take precedence):
+
+```bash
+cd /Users/javris/mistraljobhuntertest
+cp .env.example .env
+# then edit .env and paste your key from https://console.mistral.ai
+```
+
+`.env` is git-ignored and never committed. This also works under launchd —
+no `launchctl setenv` needed. To switch to Groq instead, set
+`cloud_fallback: groq` and put `GROQ_API_KEY=...` in `.env`. The fallback
+only triggers on failure, never routinely — with Ollama running normally,
+no job data leaves your machine.
 
 ## Notes on the Romanian boards
 
