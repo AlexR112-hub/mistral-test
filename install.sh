@@ -25,15 +25,24 @@ source .venv/bin/activate
 pip install --quiet --upgrade pip
 pip install --quiet -r requirements.txt
 
-echo "==> Checking Ollama"
-if command -v ollama >/dev/null 2>&1; then
-  MODEL=$(python3 -c "import yaml;print(yaml.safe_load(open('config.yaml'))['scoring']['ollama']['model'])")
-  echo "    Ensuring model $MODEL is available"
-  ollama pull "$MODEL" || echo "    WARNING: could not pull $MODEL; install Ollama from https://ollama.com and run: ollama pull $MODEL"
-else
-  echo "    Ollama not found. Install from https://ollama.com then run:"
-  echo "      ollama pull $(python3 -c "import yaml;print(yaml.safe_load(open('config.yaml'))['scoring']['ollama']['model'])")"
-fi
+echo "==> Checking local model server (OMLX)"
+python3 - <<'PY'
+import httpx, yaml
+local = yaml.safe_load(open("config.yaml"))["scoring"]["local"]
+url = local["url"].rstrip("/")
+try:
+    r = httpx.get(f"{url}/v1/models", timeout=5)
+    r.raise_for_status()
+    ids = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
+    print(f"    Server OK at {url}; available models: {ids}")
+    want = str(local.get("model", "auto"))
+    if want != "auto" and want not in ids:
+        print(f"    WARNING: configured model '{want}' not served; set model: auto in config.yaml or load it in OMLX")
+except Exception as exc:
+    print(f"    WARNING: no local model server reachable at {url} ({exc})")
+    print("    Start your OMLX server before running the agent, e.g.:")
+    print("      omlx serve --model <model-path> --port 8000")
+PY
 
 echo "==> Testing configured sources"
 python -m jobhunter --config config.yaml test-sources || \

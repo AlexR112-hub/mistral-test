@@ -74,20 +74,46 @@ def parse_verdict(text: str) -> dict | None:
         return None
 
 
-def score_row_ollama(row, profile: dict, ollama_cfg: dict) -> dict | None:
+def _local_headers(local_cfg: dict) -> dict:
+    import os
+
+    headers = {"Content-Type": "application/json"}
+    key_env = local_cfg.get("api_key_env", "")
+    if key_env:
+        api_key = os.environ.get(key_env, "")
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+    return headers
+
+
+def resolve_local_model(local_cfg: dict) -> str:
+    model = str(local_cfg.get("model", "auto"))
+    if model and model != "auto":
+        return model
+    url = local_cfg["url"].rstrip("/")
+    response = httpx.get(f"{url}/v1/models", headers=_local_headers(local_cfg), timeout=10)
+    response.raise_for_status()
+    models = [m.get("id", "") for m in response.json().get("data", []) if m.get("id")]
+    if not models:
+        raise RuntimeError(f"no models reported by local server at {url}")
+    return models[0]
+
+
+def score_row_local(row, profile: dict, local_cfg: dict) -> dict | None:
     prompt = build_prompt(profile, row)
+    url = local_cfg["url"].rstrip("/")
     response = httpx.post(
-        f"{ollama_cfg['url'].rstrip('/')}/api/chat",
+        f"{url}/v1/chat/completions",
+        headers=_local_headers(local_cfg),
         json={
-            "model": ollama_cfg["model"],
+            "model": resolve_local_model(local_cfg),
             "messages": [{"role": "user", "content": prompt}],
-            "stream": False,
-            "options": {"temperature": 0.1},
+            "temperature": 0.1,
         },
-        timeout=ollama_cfg.get("timeout_seconds", 120),
+        timeout=local_cfg.get("timeout_seconds", 120),
     )
     response.raise_for_status()
-    content = response.json()["message"]["content"]
+    content = response.json()["choices"][0]["message"]["content"]
     return parse_verdict(content)
 
 

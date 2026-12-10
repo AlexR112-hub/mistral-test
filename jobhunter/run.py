@@ -41,7 +41,7 @@ def run(config: dict, dry_run: bool = False) -> dict:
         for row in pending:
             result = None
             try:
-                result = score.score_row_ollama(row, profile, scoring["ollama"])
+                result = score.score_row_local(row, profile, scoring["local"])
             except Exception as exc:
                 log.warning("local scoring failed for %s: %s", row["hash"][:8], exc)
             if result is None and fallback_provider != "none":

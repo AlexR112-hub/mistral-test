@@ -76,14 +76,16 @@ sources:
     - operations manager
     - customer service
 scoring:
-  provider: ollama
-  ollama:
-    model: qwen3:8b
-    url: http://localhost:11434
-    timeout_seconds: 120
+  provider: local
   cloud_fallback: mistral
   threshold_apply: 70
   max_score_per_run: 40
+  local:
+    api: openai
+    url: http://127.0.0.1:8000
+    model: auto
+    api_key_env: ''
+    timeout_seconds: 120
 schedule:
   interval_hours: 6
 notify:
