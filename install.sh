@@ -26,12 +26,18 @@ pip install --quiet --upgrade pip
 pip install --quiet -r requirements.txt
 
 echo "==> Checking local model server (OMLX)"
+if [ -f .env ]; then set -a; source .env; set +a; fi
 python3 - <<'PY'
-import httpx, yaml
+import httpx, os, yaml
 local = yaml.safe_load(open("config.yaml"))["scoring"]["local"]
 url = local["url"].rstrip("/")
+headers = {}
+key_env = local.get("api_key_env", "")
+key = os.environ.get(key_env, "") if key_env else ""
+if key:
+    headers["Authorization"] = f"Bearer {key}"
 try:
-    r = httpx.get(f"{url}/v1/models", timeout=5)
+    r = httpx.get(f"{url}/v1/models", headers=headers, timeout=5)
     r.raise_for_status()
     ids = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
     print(f"    Server OK at {url}; available models: {ids}")

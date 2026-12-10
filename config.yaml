@@ -84,7 +84,7 @@ scoring:
     api: openai
     url: http://127.0.0.1:8000
     model: auto
-    api_key_env: ''
+    api_key_env: LOCAL_API_KEY
     timeout_seconds: 120
 schedule:
   interval_hours: 6
