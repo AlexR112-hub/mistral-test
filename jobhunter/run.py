@@ -37,12 +37,21 @@ def run(config: dict, dry_run: bool = False) -> dict:
         scoring = config["scoring"]
         max_score = int(scoring.get("max_score_per_run", 40))
         pending = db.unscored(max_score)
+        fallback_provider = scoring.get("cloud_fallback", "none")
         for row in pending:
+            result = None
             try:
                 result = score.score_row_ollama(row, profile, scoring["ollama"])
             except Exception as exc:
-                log.warning("scoring failed for %s: %s", row["hash"][:8], exc)
-                continue
+                log.warning("local scoring failed for %s: %s", row["hash"][:8], exc)
+            if result is None and fallback_provider != "none":
+                try:
+                    result = score.score_row_cloud(row, profile, fallback_provider)
+                    if result:
+                        log.info("cloud fallback scored %s", row["hash"][:8])
+                except Exception as exc:
+                    log.warning("cloud fallback failed for %s: %s",
+                                row["hash"][:8], exc)
             if result:
                 db.record_score(row["hash"], result["fit"], result["verdict"],
                                 result["reasons"])

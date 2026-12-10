@@ -58,6 +58,27 @@ python -m jobhunter --config config.yaml run            # full pipeline
 Logs land in `data/agent.log` when run via launchd. Open `data/jobs.db` with
 any SQLite browser to review history and scores.
 
+## Scoring and fallback behavior
+
+Scoring is local-first. For every job that passes the prescreen, the agent:
+
+1. Sends the scoring prompt to your local Ollama model.
+2. If Ollama answers, the verdict is recorded in SQLite — the job never leaves your machine.
+3. If Ollama is unreachable, times out, or returns unparseable output, and
+   `scoring.cloud_fallback` is set (`mistral` or `groq`) and the matching API
+   key is exported (`MISTRAL_API_KEY` / `GROQ_API_KEY`), the same prompt is
+   sent to that cloud provider and scored there.
+4. If both fail, the job simply stays unscored in the database and is retried
+   automatically on the next scheduled run — nothing is lost.
+5. `scoring.max_score_per_run` caps how many jobs are scored per run, so a
+   large backlog drains gradually across runs instead of hammering the model.
+
+To enable the cloud fallback, set `cloud_fallback: mistral` (or `groq`) under
+`scoring` in `config.yaml` and export the API key before runs (including in
+the launchd environment, e.g. via `launchctl setenv MISTRAL_API_KEY ...`).
+The fallback only triggers on failure, never routinely — with Ollama running
+normally, no job data leaves your machine.
+
 ## Notes on the Romanian boards
 
 These boards have no official public API, so the scrapers read each site's

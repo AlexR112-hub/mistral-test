@@ -67,3 +67,11 @@ def test_dedupe_hash_stable():
     a = make_job()
     b = make_job(description="different text")
     assert a.dedupe_hash == b.dedupe_hash
+
+
+def test_cloud_verdict_parsing_uses_same_validator():
+    from jobhunter.pipeline.score import parse_verdict
+
+    raw = '{"fit": 55, "verdict": "watch", "reasons": ["partial match"]}'
+    result = parse_verdict(raw)
+    assert result is not None and result["verdict"] == "watch"

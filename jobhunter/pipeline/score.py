@@ -89,3 +89,41 @@ def score_row_ollama(row, profile: dict, ollama_cfg: dict) -> dict | None:
     response.raise_for_status()
     content = response.json()["message"]["content"]
     return parse_verdict(content)
+
+
+CLOUD_ENDPOINTS = {
+    "mistral": {
+        "url": "https://api.mistral.ai/v1/chat/completions",
+        "model": "mistral-small-latest",
+        "key_env": "MISTRAL_API_KEY",
+    },
+    "groq": {
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "model": "llama-3.1-8b-instant",
+        "key_env": "GROQ_API_KEY",
+    },
+}
+
+
+def score_row_cloud(row, profile: dict, provider: str) -> dict | None:
+    import os
+
+    endpoint = CLOUD_ENDPOINTS[provider]
+    api_key = os.environ.get(endpoint["key_env"], "")
+    if not api_key:
+        log.warning("cloud fallback %s: %s not set", provider, endpoint["key_env"])
+        return None
+    prompt = build_prompt(profile, row)
+    response = httpx.post(
+        endpoint["url"],
+        headers={"Authorization": f"Bearer {api_key}"},
+        json={
+            "model": endpoint["model"],
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.1,
+        },
+        timeout=60,
+    )
+    response.raise_for_status()
+    content = response.json()["choices"][0]["message"]["content"]
+    return parse_verdict(content)
