@@ -1,8 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-INSTALL_DIR="$(cd "$(dirname "$0")" && pwd)"
-cd "$INSTALL_DIR"
+SOURCE_DIR="$(cd "$(dirname "$0")" && pwd)"
+TARGET_DIR="${JOBHUNTER_INSTALL_DIR:-/Users/javris/mistraljobhuntertest}"
+
+echo "==> Creating install directory: $TARGET_DIR"
+mkdir -p "$TARGET_DIR"
+
+echo "==> Copying project files from $SOURCE_DIR"
+(cd "$SOURCE_DIR" && tar cf - \
+    --exclude .git \
+    --exclude .venv \
+    --exclude data \
+    --exclude digests \
+    --exclude __pycache__ \
+    --exclude .pytest_cache \
+    .) | (cd "$TARGET_DIR" && tar xf -)
+
+cd "$TARGET_DIR"
 
 echo "==> Creating virtual environment"
 python3 -m venv .venv
@@ -28,10 +43,10 @@ read -r -p "==> Install launchd schedule (runs every N hours per config)? [y/N] 
 if [[ "${answer:-n}" =~ ^[Yy]$ ]]; then
   INTERVAL_HOURS=$(python3 -c "import yaml;print(yaml.safe_load(open('config.yaml'))['schedule']['interval_hours'])")
   SECONDS_TOTAL=$((INTERVAL_HOURS * 3600))
-  PLIST_SRC="$INSTALL_DIR/scheduler/com.jobhunter.agent.plist"
+  PLIST_SRC="$TARGET_DIR/scheduler/com.jobhunter.agent.plist"
   PLIST_DST="$HOME/Library/LaunchAgents/com.jobhunter.agent.plist"
-  sed -e "s|__VENV_BIN__|$INSTALL_DIR/.venv/bin|g" \
-      -e "s|__INSTALL_DIR__|$INSTALL_DIR|g" \
+  sed -e "s|__VENV_BIN__|$TARGET_DIR/.venv/bin|g" \
+      -e "s|__INSTALL_DIR__|$TARGET_DIR|g" \
       -e "s|__INTERVAL_SECONDS__|$SECONDS_TOTAL|g" \
       "$PLIST_SRC" > "$PLIST_DST"
   launchctl unload "$PLIST_DST" 2>/dev/null || true
@@ -41,7 +56,8 @@ if [[ "${answer:-n}" =~ ^[Yy]$ ]]; then
 fi
 
 echo ""
-echo "==> Done. Try it:"
+echo "==> Done. Installed in $TARGET_DIR. Try it:"
+echo "     cd $TARGET_DIR"
 echo "     source .venv/bin/activate"
 echo "     python -m jobhunter --config config.yaml run-dry"
 echo "     python -m jobhunter --config config.yaml run"

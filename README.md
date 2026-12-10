@@ -27,9 +27,11 @@ git clone <this-repo> jobhunter-agent && cd jobhunter-agent
 ./install.sh
 ```
 
-`install.sh` creates a virtualenv, pulls the Ollama model, smoke-tests your
-configured sources, and (optionally) installs a launchd schedule so the agent
-runs every `schedule.interval_hours`.
+The installer copies the project into `/Users/javris/mistraljobhuntertest`
+(override with `JOBHUNTER_INSTALL_DIR=/some/path ./install.sh`), creates the
+virtualenv and data directories there, pulls the Ollama model, smoke-tests
+your configured sources, and (optionally) installs a launchd schedule so the
+agent runs every `schedule.interval_hours`.
 
 ## Configure
 
@@ -58,9 +60,17 @@ any SQLite browser to review history and scores.
 
 ## Notes on the Romanian boards
 
-eJobs, BestJobs, and Hipo have no official public API; the scrapers read the
-JSON-LD (`JobPosting` structured data) embedded in their listing pages. If a
-board redesigns its pages, only `jobhunter/sources/scraper_ro.py` needs
+These boards have no official public API, so the scrapers read each site's
+own embedded data (verified live):
+
+- **eJobs** — parses the server-rendered job cards (`b2c-job-card` markup).
+- **BestJobs** — parses the `__NEXT_DATA__` JSON blob (titles, companies,
+  locations, salaries, work mode).
+- **Hipo** — renders its result list with JavaScript, so the HTTP-only parser
+  usually returns nothing; it is disabled-by-disappointment: keep it in the
+  config only if you add a headful-browser fetcher later.
+
+If a board redesigns its pages, only `jobhunter/sources/scraper_ro.py` needs
 updating. Run those sources at a modest cadence (daily) and keep the default
 User-Agent string so requests are identifiable.
 
