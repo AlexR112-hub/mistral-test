@@ -1,1 +1,71 @@
-# mistral-test
+# Jobhunter Agent
+
+A local-first job-hunting agent for Romania (customer support, business
+administration, strategy, and operations leadership roles). Runs on any Mac,
+scores postings with a local Ollama model, and delivers a daily digest.
+Nothing leaves your machine except the job listings it fetches.
+
+## How it works
+
+1. **Fetch** — pulls postings from enabled sources:
+   - `remotive` (public API, customer-support category)
+   - `weworkremotely` (RSS)
+   - `greenhouse` / `lever` (public board APIs, no key needed)
+   - `ejobs`, `bestjobs`, `hipo` (Romanian boards; parses JSON-LD from listing pages)
+2. **Dedupe** — SQLite with a stable content hash, so repeated runs only see truly new jobs.
+3. **Prescreen** — keyword + location + title rules filter out most noise for free.
+4. **Score** — a local LLM (Ollama, default `qwen3:8b`) rates fit 0–100 and returns
+   a verdict (`apply` / `watch` / `skip`) plus reasons, contract type, and languages.
+5. **Digest** — a markdown file in `digests/`, optionally pushed to Telegram and email.
+
+## Install
+
+Requirements: macOS, Python 3.10+, and [Ollama](https://ollama.com).
+
+```bash
+git clone <this-repo> jobhunter-agent && cd jobhunter-agent
+./install.sh
+```
+
+`install.sh` creates a virtualenv, pulls the Ollama model, smoke-tests your
+configured sources, and (optionally) installs a launchd schedule so the agent
+runs every `schedule.interval_hours`.
+
+## Configure
+
+Edit `config.yaml`:
+
+- `profile` — target titles (split into `titles_apply` and `titles_watch`),
+  locations, languages, must-have keywords, dealbreakers, and `resume_file`
+  (copy `resume.md.example` to `resume.md` and personalize it).
+- `sources` — enable/disable fetchers, set search queries for the Romanian
+  boards and company slugs for Greenhouse/Lever.
+- `scoring` — Ollama model, apply threshold, per-run scoring cap.
+- `notify` — set `enabled: true` and export the referenced env vars to receive
+  digests via Telegram (`JOBHUNTER_TG_TOKEN`, `JOBHUNTER_TG_CHAT`) or email.
+
+## Run
+
+```bash
+source .venv/bin/activate
+python -m jobhunter --config config.yaml test-sources   # check each source
+python -m jobhunter --config config.yaml run-dry        # fetch + prescreen only
+python -m jobhunter --config config.yaml run            # full pipeline
+```
+
+Logs land in `data/agent.log` when run via launchd. Open `data/jobs.db` with
+any SQLite browser to review history and scores.
+
+## Notes on the Romanian boards
+
+eJobs, BestJobs, and Hipo have no official public API; the scrapers read the
+JSON-LD (`JobPosting` structured data) embedded in their listing pages. If a
+board redesigns its pages, only `jobhunter/sources/scraper_ro.py` needs
+updating. Run those sources at a modest cadence (daily) and keep the default
+User-Agent string so requests are identifiable.
+
+## Tests
+
+```bash
+python -m pytest tests/ -q
+```

@@ -1,0 +1,104 @@
+profile:
+  name: ops-support-romania
+  titles_apply:
+    - "Customer Support Team Lead"
+    - "Customer Service Manager"
+    - "Support Team Lead"
+    - "Operations Manager"
+    - "Service Delivery Manager"
+    - "Business Operations Manager"
+    - "Head of Operations"
+    - "Operations Director"
+  titles_watch:
+    - "Operations Specialist"
+    - "Business Analyst"
+    - "Strategy Analyst"
+    - "Customer Success Manager"
+    - "Process Improvement"
+  locations_include:
+    - "Romania"
+    - "Bucharest"
+    - "Bucuresti"
+    - "Cluj"
+    - "Cluj-Napoca"
+    - "Iasi"
+    - "Timisoara"
+    - "Brasov"
+    - "Remote"
+  remote_ok: true
+  languages: [Romanian, English]
+  contract_types: [angajat, B2B]
+  salary_min_eur: 24000
+  keywords_must:
+    - operations
+    - customer
+    - support
+    - service delivery
+    - team lead
+    - back office
+  keywords_dealbreaker:
+    - door-to-door
+    - insurance sales
+    - multi-level marketing
+    - unpaid internship
+  resume_file: resume.md
+
+sources:
+  remotive:
+    enabled: true
+    category: customer-support
+  weworkremotely:
+    enabled: true
+    feeds:
+      - https://weworkremotely.com/categories/remote-customer-support-jobs.rss
+  greenhouse:
+    enabled: true
+    boards:
+      - uipath
+      - endava
+  ejobs:
+    enabled: true
+    queries:
+      - operations manager
+      - customer support team lead
+      - service delivery manager
+  bestjobs:
+    enabled: true
+    queries:
+      - operations manager
+      - customer support lead
+  hipo:
+    enabled: true
+    queries:
+      - operations manager
+      - customer service
+
+scoring:
+  provider: ollama
+  ollama:
+    model: qwen3:8b
+    url: http://localhost:11434
+    timeout_seconds: 120
+  cloud_fallback: none
+  threshold_apply: 70
+  max_score_per_run: 40
+
+schedule:
+  interval_hours: 6
+
+notify:
+  telegram:
+    enabled: false
+    bot_token_env: JOBHUNTER_TG_TOKEN
+    chat_id_env: JOBHUNTER_TG_CHAT
+  email:
+    enabled: false
+    smtp_host: smtp.gmail.com
+    smtp_port: 587
+    user_env: JOBHUNTER_EMAIL_USER
+    password_env: JOBHUNTER_EMAIL_PASSWORD
+    to_env: JOBHUNTER_EMAIL_TO
+
+digest:
+  out_dir: ./digests
+db_path: ./data/jobs.db
